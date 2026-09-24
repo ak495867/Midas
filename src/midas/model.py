@@ -21,7 +21,9 @@ class TargetModel:
     training_rows: int
 
     def predict(self, features: pd.DataFrame) -> np.ndarray:
-        matrix = features.reindex(columns=self.feature_names, fill_value=0.0).to_numpy(dtype=float)
+        matrix = features.reindex(columns=self.feature_names, fill_value=0.0).to_numpy(
+            dtype=float
+        )
         centered = (matrix - np.asarray(self.means)) / np.asarray(self.scales)
         coefficients = np.asarray(self.coefficients, dtype=float)
         result: np.ndarray = centered @ coefficients + self.intercept
@@ -84,7 +86,9 @@ class MarketImpactModel:
         calibration_prediction = calibration_design @ solution
         residuals = np.abs(calibration_target - calibration_prediction)
         radius = (
-            float(np.quantile(residuals, self.config.interval_level)) if len(residuals) else 0.0
+            float(np.quantile(residuals, self.config.interval_level))
+            if len(residuals)
+            else 0.0
         )
         return TargetModel(
             feature_names=feature_names,
@@ -105,7 +109,9 @@ class MarketImpactModel:
             )
         split = int(np.floor(rows * (1.0 - self.config.calibration_fraction)))
         if split < 10 or rows - split < 5:
-            raise ValueError("the input does not leave enough rows for chronological calibration")
+            raise ValueError(
+                "the input does not leave enough rows for chronological calibration"
+            )
         self._models = {
             target: self._fit_target(result.features, result.targets[target], split)
             for target in self.targets
@@ -149,18 +155,27 @@ class MarketImpactModel:
     def evaluate(self, frame: pd.DataFrame) -> dict[str, Any]:
         result = self.transform(frame)
         prediction = self.predict(frame)
-        metrics: dict[str, Any] = {"rows": int(len(result.targets)), "data_regime": result.regime}
+        metrics: dict[str, Any] = {
+            "rows": int(len(result.targets)),
+            "data_regime": result.regime,
+        }
         for target in self.targets:
             actual = result.targets[target].to_numpy(dtype=float)
             predicted = prediction[target].to_numpy(dtype=float)
             residual = actual - predicted
-            lower = prediction[f"{target.replace('_impact', '')}_lower"].to_numpy(dtype=float)
-            upper = prediction[f"{target.replace('_impact', '')}_upper"].to_numpy(dtype=float)
+            lower = prediction[f"{target.replace('_impact', '')}_lower"].to_numpy(
+                dtype=float
+            )
+            upper = prediction[f"{target.replace('_impact', '')}_upper"].to_numpy(
+                dtype=float
+            )
             metrics[target] = {
                 "mae": float(np.mean(np.abs(residual))),
                 "rmse": float(np.sqrt(np.mean(residual**2))),
                 "bias": float(np.mean(residual)),
-                "interval_coverage": float(np.mean((actual >= lower) & (actual <= upper))),
+                "interval_coverage": float(
+                    np.mean((actual >= lower) & (actual <= upper))
+                ),
                 "interval_width": float(np.mean(upper - lower)),
             }
         return metrics
@@ -183,5 +198,7 @@ class MarketImpactModel:
         model._feature_names = list(payload["feature_names"])
         model._regime = payload.get("regime")
         model._training_rows = int(payload.get("training_rows", 0))
-        model._models = {name: TargetModel(**values) for name, values in payload["models"].items()}
+        model._models = {
+            name: TargetModel(**values) for name, values in payload["models"].items()
+        }
         return model

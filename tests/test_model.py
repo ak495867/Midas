@@ -24,7 +24,9 @@ def make_frame(rows: int = 160) -> pd.DataFrame:
 
 def test_fit_predict_and_evaluate() -> None:
     frame = make_frame()
-    config = ImpactConfig(min_observations=30, volatility_window=8, participation_window=8)
+    config = ImpactConfig(
+        min_observations=30, volatility_window=8, participation_window=8
+    )
     model = MarketImpactModel(config).fit(frame)
     predictions = model.predict(frame)
     metrics = model.evaluate(frame)

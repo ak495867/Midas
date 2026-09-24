@@ -71,20 +71,26 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
     rolling_volume = volume.rolling(config.participation_window, min_periods=2).sum()
     volatility = returns.rolling(config.volatility_window, min_periods=2).std()
     volatility = volatility.replace(0.0, np.nan)
-    volatility_floor = volatility.dropna().quantile(0.1) if volatility.notna().any() else 1e-6
+    volatility_floor = (
+        volatility.dropna().quantile(0.1) if volatility.notna().any() else 1e-6
+    )
     volatility = volatility.fillna(float(max(volatility_floor, 1e-6)))
     regime = infer_data_regime(data)
     features: dict[str, pd.Series] = {}
     _add_feature(features, "direction", direction)
     _add_feature(features, "signed_log_volume", direction * _safe_log(volume))
     _add_feature(
-        features, "signed_relative_volume", direction * volume / average_volume.replace(0.0, np.nan)
+        features,
+        "signed_relative_volume",
+        direction * volume / average_volume.replace(0.0, np.nan),
     )
     _add_feature(
         features,
         "signed_log_participation",
         direction
-        * _safe_log(volume / rolling_volume.replace(0.0, np.nan) * config.participation_window),
+        * _safe_log(
+            volume / rolling_volume.replace(0.0, np.nan) * config.participation_window
+        ),
     )
     _add_feature(features, "log_volatility", np.log(volatility.clip(lower=1e-8)))
     _add_feature(features, "volatility", volatility)
@@ -95,7 +101,9 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
         "volatility",
     ]
     if {"high", "low"}.issubset(data.columns):
-        range_return = np.log((data["high"].clip(lower=1e-12)) / data["low"].clip(lower=1e-12))
+        range_return = np.log(
+            (data["high"].clip(lower=1e-12)) / data["low"].clip(lower=1e-12)
+        )
         _add_feature(features, "range_volatility", range_return)
         feature_available.append("range_volatility")
     else:
@@ -111,19 +119,25 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
         spread = (data["ask_price"] - data["bid_price"]).abs() / reference
         _add_feature(features, "spread", spread)
         _add_feature(
-            features, "spread_in_volatility_units", spread / volatility.replace(0.0, np.nan)
+            features,
+            "spread_in_volatility_units",
+            spread / volatility.replace(0.0, np.nan),
         )
         feature_available.extend(["spread", "spread_in_volatility_units"])
     elif {"high", "low"}.issubset(data.columns):
         spread = (data["high"] - data["low"]).abs() / reference
         _add_feature(features, "spread", spread)
         _add_feature(
-            features, "spread_in_volatility_units", spread / volatility.replace(0.0, np.nan)
+            features,
+            "spread_in_volatility_units",
+            spread / volatility.replace(0.0, np.nan),
         )
         feature_available.extend(["spread", "spread_in_volatility_units"])
     else:
         _add_feature(features, "spread", volatility)
-        _add_feature(features, "spread_in_volatility_units", pd.Series(1.0, index=data.index))
+        _add_feature(
+            features, "spread_in_volatility_units", pd.Series(1.0, index=data.index)
+        )
     if {"bid_size", "ask_size"}.issubset(data.columns):
         total_depth = (data["bid_size"] + data["ask_size"]).clip(lower=1e-12)
         imbalance = (data["bid_size"] - data["ask_size"]) / total_depth
@@ -136,7 +150,9 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
     if "queue_ahead" in data and "log_depth" in features:
         queue = data["queue_ahead"].clip(lower=0.0)
         _add_feature(
-            features, "queue_fraction", queue / np.expm1(features["log_depth"]).clip(lower=1e-12)
+            features,
+            "queue_fraction",
+            queue / np.expm1(features["log_depth"]).clip(lower=1e-12),
         )
         feature_available.append("queue_fraction")
     else:
@@ -150,9 +166,17 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
         feature_available.append("order_flow_imbalance")
     else:
         _add_feature(features, "order_flow_imbalance", pd.Series(0.0, index=data.index))
-    _add_feature(features, "regime_ohlcv", pd.Series(float(regime == "ohlcv"), index=data.index))
-    _add_feature(features, "regime_trades", pd.Series(float(regime == "trades"), index=data.index))
-    _add_feature(features, "regime_depth", pd.Series(float(regime == "depth"), index=data.index))
+    _add_feature(
+        features, "regime_ohlcv", pd.Series(float(regime == "ohlcv"), index=data.index)
+    )
+    _add_feature(
+        features,
+        "regime_trades",
+        pd.Series(float(regime == "trades"), index=data.index),
+    )
+    _add_feature(
+        features, "regime_depth", pd.Series(float(regime == "depth"), index=data.index)
+    )
     feature_frame = pd.DataFrame(features, index=data.index)
     feature_frame = feature_frame.replace([np.inf, -np.inf], np.nan)
     coverage = (
@@ -160,7 +184,9 @@ def build_features(frame: pd.DataFrame, config: ImpactConfig) -> FeatureResult:
         if feature_available
         else pd.Series(1.0, index=data.index)
     )
-    feature_frame = feature_frame.fillna(feature_frame.median(numeric_only=True)).fillna(0.0)
+    feature_frame = feature_frame.fillna(
+        feature_frame.median(numeric_only=True)
+    ).fillna(0.0)
     execution_end = config.execution_horizon
     recovery_end = config.execution_horizon + config.recovery_horizon
     total_return = np.log(reference.shift(-execution_end) / reference)

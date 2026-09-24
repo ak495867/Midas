@@ -69,7 +69,9 @@ def canonicalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
         elif "bid_price" in result and "ask_price" in result:
             result["close"] = (result["bid_price"] + result["ask_price"]) / 2
         else:
-            raise ValueError("input data must contain close, vwap, or bid and ask prices")
+            raise ValueError(
+                "input data must contain close, vwap, or bid and ask prices"
+            )
     if "volume" not in result:
         if "bid_size" in result and "ask_size" in result:
             result["volume"] = result[["bid_size", "ask_size"]].sum(axis=1)
@@ -80,7 +82,9 @@ def canonicalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
-def load_market_data(path: str | Path, columns: Iterable[str] | None = None) -> pd.DataFrame:
+def load_market_data(
+    path: str | Path, columns: Iterable[str] | None = None
+) -> pd.DataFrame:
     source = Path(path)
     if not source.exists():
         raise FileNotFoundError(source)

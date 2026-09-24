@@ -60,7 +60,9 @@ def _resample(frame: pd.DataFrame, frequency: str | None) -> pd.DataFrame:
         "ask_size": "last",
         "queue_ahead": "last",
     }
-    selected = {column: method for column, method in aggregations.items() if column in indexed}
+    selected = {
+        column: method for column, method in aggregations.items() if column in indexed
+    }
     result = indexed.resample(frequency).agg(selected).dropna(how="all").reset_index()
     return result
 
@@ -93,7 +95,11 @@ def _fit(args: argparse.Namespace) -> int:
     save_model(model, args.output)
     print(
         json.dumps(
-            {"model": args.output, "data_regime": model.regime, "features": model.feature_names},
+            {
+                "model": args.output,
+                "data_regime": model.regime,
+                "features": model.feature_names,
+            },
             indent=2,
         )
     )

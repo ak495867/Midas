@@ -22,11 +22,31 @@ def test_cli_fit_predict(tmp_path) -> None:
     output = tmp_path / "predictions.csv"
     frame.to_csv(source, index=False)
     assert (
-        main(["fit", "--input", str(source), "--output", str(artifact), "--min-observations", "20"])
+        main(
+            [
+                "fit",
+                "--input",
+                str(source),
+                "--output",
+                str(artifact),
+                "--min-observations",
+                "20",
+            ]
+        )
         == 0
     )
     assert (
-        main(["predict", "--model", str(artifact), "--input", str(source), "--output", str(output)])
+        main(
+            [
+                "predict",
+                "--model",
+                str(artifact),
+                "--input",
+                str(source),
+                "--output",
+                str(output),
+            ]
+        )
         == 0
     )
     assert output.exists()

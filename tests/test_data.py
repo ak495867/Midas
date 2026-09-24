@@ -23,7 +23,9 @@ def make_ohlcv(rows: int = 80) -> pd.DataFrame:
 
 def test_canonicalize_ohlcv_aliases() -> None:
     frame = canonicalize_columns(make_ohlcv())
-    assert {"timestamp", "open", "high", "low", "close", "volume"}.issubset(frame.columns)
+    assert {"timestamp", "open", "high", "low", "close", "volume"}.issubset(
+        frame.columns
+    )
     assert frame["timestamp"].dt.tz is not None
     assert infer_data_regime(frame) == "ohlcv"
 
@@ -33,7 +35,9 @@ def test_build_features_for_ohlcv() -> None:
     result = build_features(frame, ImpactConfig(min_observations=10))
     assert result.regime == "ohlcv"
     assert len(result.features) > 0
-    assert {"temporary_impact", "permanent_impact", "total_impact"}.issubset(result.targets.columns)
+    assert {"temporary_impact", "permanent_impact", "total_impact"}.issubset(
+        result.targets.columns
+    )
 
 
 def test_depth_regime_is_detected() -> None:
